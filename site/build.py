@@ -17,7 +17,13 @@ Cloudflare's challenge script, which the edge injects into every response
 with a fresh ray id, is stripped from the mirror: it is not part of the site
 and must not be authored into it.
 
-live/ is an untouched mirror of the site as served on 27 September.
+live/ is an untouched mirror of the site as served. It was first taken on
+27 September; it was taken again on 21 December 2026, when the roll-in above
+was already live, together with later edits made on the site itself. Every
+edit here is therefore safe to run on a page that already has it: a page the
+mirror already serves is never replaced by its September draft, and nothing
+is inserted twice. On the 21 December mirror, release/ is the mirror with the
+challenge script stripped, file for file.
 release/ is what would be published. Nothing here publishes anything.
 
     python3 site/build.py          # build and check; exit 1 on any failure
@@ -49,6 +55,9 @@ PREFILL = """<script>
   box.placeholder = "Tell me about the setting, the team, and what you want to change.";
 })();
 </script>"""
+# What marks an edit as already made, so that no edit is made twice.
+PREFILL_MARK = 'new URLSearchParams(location.search).get("enquiry")'
+MOAT_LINK = 'is set out in <a href="/moat/">The Moat</a>.</p>'
 
 BEACON = re.compile(r'<script defer src="https://static\.cloudflareinsights\.com/beacon\.min\.js"'
                     r" data-cf-beacon='[^']*'></script>")
@@ -88,17 +97,19 @@ def edit_page(html: str, path: str, load: str) -> str:
                         '<span>Papers CC BY 4.0 · Code MIT · '
                         '<a href="/privacy/#analytics">Visit counting: opt out</a></span>')
     if path == "contact/index.html":
-        html = html.replace(
-            '<button class="send" type="submit">Send enquiry</button>',
-            '<button class="send" type="submit">Send enquiry</button>\n'
-            '  <p class="small">How I handle what you send: <a href="/privacy/">Privacy</a>.</p>', 1)
+        if "How I handle what you send:" not in html:
+            html = html.replace(
+                '<button class="send" type="submit">Send enquiry</button>',
+                '<button class="send" type="submit">Send enquiry</button>\n'
+                '  <p class="small">How I handle what you send: <a href="/privacy/">Privacy</a>.</p>', 1)
         html = html.replace(
             'deployment questions, the instruments in use, field returns and null results, structured review, '
             'speaking, or anything the papers left you wanting to argue about.</p>',
             'deployment questions, the instruments in use, field returns and null results, structured review, '
             'speaking, <a href="/advisory/">consultancy and advisory work</a>, or anything the papers left you '
             'wanting to argue about.</p>', 1)
-        html = html.replace("</form>", "</form>\n" + PREFILL, 1)
+        if PREFILL_MARK not in html:
+            html = html.replace("</form>", "</form>\n" + PREFILL, 1)
     if path == "founder/index.html":
         html = html.replace(
             "Nothing on this site is for sale, and there is no team behind the address:",
@@ -106,8 +117,9 @@ def edit_page(html: str, path: str, load: str) -> str:
             'advisory</a> &mdash; and there is no team behind the address:', 1)
     if path == "argument/index.html":
         anchor = 'the record instrument that operationalises it is <a href="/instruments/record/">the Glass Ledger</a>.</p>'
-        html = html.replace(anchor, anchor + '\n<p>Why the approach holds, and why the gate comes first, '
-                            'is set out in <a href="/moat/">The Moat</a>.</p>', 1)
+        if MOAT_LINK not in html:
+            html = html.replace(anchor, anchor + '\n<p>Why the approach holds, and why the gate comes first, '
+                                'is set out in <a href="/moat/">The Moat</a>.</p>', 1)
     return html
 
 
@@ -117,6 +129,9 @@ def build() -> list:
     shutil.copytree(LIVE, OUT)
     load = loader()
     for page, draft in NEW_PAGES.items():
+        # A page the mirror already serves is newer than its September draft.
+        if os.path.exists(os.path.join(OUT, page, "index.html")):
+            continue
         os.makedirs(os.path.join(OUT, page), exist_ok=True)
         shutil.copy(os.path.join(DRAFTS, draft), os.path.join(OUT, page, "index.html"))
     for root, _, files in os.walk(OUT):
@@ -176,6 +191,13 @@ def check() -> list:
                 problems.append(f"{rel}: footer has no opt-out link")
             if "[CONFIRM" in html and rel != "privacy/index.html":
                 problems.append(f"{rel}: unresolved [CONFIRM] marker")
+            if rel == "contact/index.html":
+                for mark, what in (("How I handle what you send:", "privacy line"),
+                                   (PREFILL_MARK, "enquiry prefill script")):
+                    if html.count(mark) != 1:
+                        problems.append(f"{rel}: {what} found {html.count(mark)} times, not once")
+            if rel == "argument/index.html" and html.count(MOAT_LINK) != 1:
+                problems.append(f"{rel}: Moat paragraph found {html.count(MOAT_LINK)} times, not once")
     with open(os.path.join(OUT, "sitemap.xml"), encoding="utf-8") as fh:
         xml = fh.read()
     for page in ("mission", "moat", "privacy", "advisory"):
