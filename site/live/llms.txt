@@ -3,7 +3,10 @@
 > Deployment risk is capability multiplied by culture. Regulation assesses the first term. This estate instruments the second. Twenty-two open-access records on team psychology for the 24-hour organisation, extended to the mixed human–machine shift. Author: Paul Blatherwick, RMN. Licence: CC BY 4.0 (papers), MIT (code).
 
 ## Structure
+- Mission: https://heartbeat-framework.org/mission/
 - Argument: https://heartbeat-framework.org/argument/
+- The Moat: https://heartbeat-framework.org/moat/
+- Consultancy & advisory: https://heartbeat-framework.org/advisory/
 - Instruments (eight, in deployment order): https://heartbeat-framework.org/instruments/
 - Papers (twenty-two records): https://heartbeat-framework.org/papers/
 - Implementation: https://heartbeat-framework.org/implementation/

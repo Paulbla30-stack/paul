@@ -8,6 +8,7 @@
     var open = document.documentElement.classList.toggle('menu-open');
     b.setAttribute('aria-expanded', open ? 'true' : 'false');
     document.body.style.overflow = open ? 'hidden' : '';
+    var m = document.querySelector('.menu'); if (open && m) m.scrollTop = 0;
   });
 
   /* reveal on enter */
